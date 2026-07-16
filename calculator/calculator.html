@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cash Book - Calculator</title>
+    <!-- Google Fonts for crisp UI typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for standard interface icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            background-color: #e2e2e2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        /* Device Frame Mock matching your previous screens */
+        .phone-container {
+            width: 360px;
+            height: 640px;
+            max-height: calc(100vh - 40px);
+            background-color: #f7f9fa;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Navigation Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 24px 10px 24px;
+            background-color: #fff;
+            border-bottom: 1px solid #f0f2f3;
+        }
+
+        .header .back-btn {
+            font-size: 20px;
+            color: #111;
+            cursor: pointer;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111;
+            letter-spacing: 0.5px;
+        }
+
+        .header .menu-btn {
+            font-size: 20px;
+            color: #111;
+            cursor: pointer;
+        }
+
+        /* Calculator UI Layout Layout */
+        .calculator-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #f7f9fa;
+        }
+
+        /* Calculator Screen / Display Panel */
+        .calc-screen {
+            flex: 1;
+            min-height: 0;
+            background-color: #fff;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            word-break: break-all;
+            overflow: hidden;
+        }
+
+        .calc-history {
+            font-size: 16px;
+            color: #777;
+            min-height: 22px;
+            margin-bottom: 6px;
+            font-weight: 400;
+        }
+
+        .calc-current {
+            font-size: 36px;
+            font-weight: 700;
+            color: #111;
+            line-height: 1.1;
+        }
+
+        /* Calculator Grid Keypad */
+        .calc-keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background-color: #e0e4e6;
+            padding: 1px; /* Creates crisp clean borders between keys */
+        }
+
+        .calc-key {
+            height: 72px;
+            border: none;
+            background-color: #fff;
+            font-size: 20px;
+            font-weight: 500;
+            color: #333;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.1s;
+            user-select: none;
+        }
+
+        .calc-key:active {
+            background-color: #f0f2f3;
+        }
+
+        /* Color configurations utility classes to match Savings & Loans motifs */
+        .key-operator {
+            color: #2e7d32; /* App Main Savings Green for action operations */
+            font-weight: 700;
+            font-size: 22px;
+            background-color: #f9fbf9;
+        }
+
+        .key-clear {
+            color: #c62828; /* App Main Loans Red for wipe/destructive tasks */
+            font-weight: 700;
+        }
+
+        .key-equals {
+            background-color: #2e7d32;
+            color: white;
+            font-weight: 700;
+            font-size: 24px;
+        }
+
+        .key-equals:active {
+            background-color: #236326;
+        }
+
+        /* -------------------------------------------
+           DARK THEME
+        ------------------------------------------- */
+        .phone-container.dark-theme { background-color: #121212; }
+        .dark-theme .header { background-color: #1e1e1e; border-color: #2a2a2a; }
+        .dark-theme .header .back-btn,
+        .dark-theme .header .menu-btn,
+        .dark-theme .header h1 { color: #f1f1f1; }
+        .dark-theme .calculator-container { background-color: #121212; }
+        .dark-theme .calc-screen { background-color: #1e1e1e; }
+        .dark-theme .calc-history { color: #999; }
+        .dark-theme .calc-current { color: #f1f1f1; }
+        .dark-theme .calc-keypad { background-color: #2a2a2a; }
+        .dark-theme .calc-key { background-color: #1e1e1e; color: #eee; }
+        .dark-theme .calc-key:active { background-color: #2a2a2a; }
+        .dark-theme .key-operator { background-color: #1a2a1c; }
+        .dark-theme .key-clear { color: #ff6b6b; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container" id="phoneContainer">
+        
+        <!-- Application Header matching the app structure -->
+        <div class="header">
+            <div class="back-btn" onclick="window.location.href='../index.html'"><i class="fa-solid fa-arrow-left"></i></div>
+            <h1>CALCULATOR</h1>
+            <div class="menu-btn"><i class="fa-solid fa-bars"></i></div>
+        </div>
+
+        <!-- Main Calculator Workspace -->
+        <div class="calculator-container">
+            
+            <!-- Output Screen Panel -->
+            <div class="calc-screen">
+                <div class="calc-history" id="calcHistory"></div>
+                <div class="calc-current" id="calcDisplay">0</div>
+            </div>
+
+            <!-- Custom Built Keypad Matrix Grid -->
+            <div class="calc-keypad">
+                <!-- Row 1 -->
+                <button class="calc-key key-clear" onclick="clearScreen()">C</button>
+                <button class="calc-key key-operator" onclick="appendOperator('/')">÷</button>
+                <button class="calc-key key-operator" onclick="appendOperator('*')">×</button>
+                <button class="calc-key key-operator" onclick="deleteLast()"><i class="fa-solid fa-backspace"></i></button>
+
+                <!-- Row 2 -->
+                <button class="calc-key" onclick="appendNumber('7')">7</button>
+                <button class="calc-key" onclick="appendNumber('8')">8</button>
+                <button class="calc-key" onclick="appendNumber('9')">9</button>
+                <button class="calc-key key-operator" onclick="appendOperator('-')">-</button>
+
+                <!-- Row 3 -->
+                <button class="calc-key" onclick="appendNumber('4')">4</button>
+                <button class="calc-key" onclick="appendNumber('5')">5</button>
+                <button class="calc-key" onclick="appendNumber('6')">6</button>
+                <button class="calc-key key-operator" onclick="appendOperator('+')">+</button>
+
+                <!-- Row 4 -->
+                <button class="calc-key" onclick="appendNumber('1')">1</button>
+                <button class="calc-key" onclick="appendNumber('2')">2</button>
+                <button class="calc-key" onclick="appendNumber('3')">3</button>
+                <button class="calc-key key-equals" style="grid-row: span 2; height: 145px;" onclick="calculateResult()">=</button>
+
+                <!-- Row 5 -->
+                <button class="calc-key" style="grid-column: span 2;" onclick="appendNumber('0')">0</button>
+                <button class="calc-key" onclick="appendDecimal()">.</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Math Calculation Engine Script Context -->
+    <script>
+        const display = document.getElementById('calcDisplay');
+        const history = document.getElementById('calcHistory');
+        
+        let currentInput = '0';
+        let isResultDisplayed = false;
+
+        function updateDisplay() {
+            display.textContent = currentInput;
+        }
+
+        function appendNumber(number) {
+            if (currentInput === '0' || isResultDisplayed) {
+                currentInput = number;
+                isResultDisplayed = false;
+            } else {
+                currentInput += number;
+            }
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (isResultDisplayed) {
+                currentInput = '0.';
+                isResultDisplayed = false;
+                updateDisplay();
+                return;
+            }
+
+            // Extract the last number block to ensure decimals aren't duplicated across strings
+            const elements = currentInput.split(/[\+\-\*\/]/);
+            const currentBlock = elements[elements.length - 1];
+
+            if (!currentBlock.includes('.')) {
+                currentInput += '.';
+                updateDisplay();
+            }
+        }
+
+        function appendOperator(operator) {
+            if (isResultDisplayed) {
+                isResultDisplayed = false;
+            }
+
+            const lastChar = currentInput.slice(-1);
+            
+            // If user drops two operators consecutively, swap with the newest selected modifier
+            if (['+', '-', '*', '/'].includes(lastChar)) {
+                currentInput = currentInput.slice(0, -1) + operator;
+            } else {
+                currentInput += operator;
+            }
+            updateDisplay();
+        }
+
+        function clearScreen() {
+            currentInput = '0';
+            history.textContent = '';
+            isResultDisplayed = false;
+            updateDisplay();
+        }
+
+        function deleteLast() {
+            if (isResultDisplayed) {
+                clearScreen();
+                return;
+            }
+            
+            if (currentInput.length > 1) {
+                currentInput = currentInput.slice(0, -1);
+            } else {
+                currentInput = '0';
+            }
+            updateDisplay();
+        }
+
+        function calculateResult() {
+            const lastChar = currentInput.slice(-1);
+            // Sanitize tracking if expressions close string abruptly on operator tags
+            if (['+', '-', '*', '/'].includes(lastChar)) {
+                currentInput = currentInput.slice(0, -1);
+            }
+
+            try {
+                // Safely convert character tokens for standard equation layouts
+                const dynamicHistoryText = currentInput.replace(/\*/g, '×').replace(/\//g, '÷');
+                history.textContent = dynamicHistoryText + ' =';
+
+                // Compute operations string securely 
+                let result = Function(`"use strict"; return (${currentInput})`)();
+                
+                // Handle fraction rounding overflow anomalies smoothly
+                if (result % 1 !== 0) {
+                    result = parseFloat(result.toFixed(8));
+                }
+
+                currentInput = String(result);
+                isResultDisplayed = true;
+                updateDisplay();
+            } catch (error) {
+                display.textContent = 'Error';
+                currentInput = '0';
+                history.textContent = '';
+            }
+        }
+
+        // Theme Preference
+        function applyStoredTheme() {
+            const theme = localStorage.getItem('theme');
+            const phoneContainer = document.getElementById('phoneContainer');
+            if (theme === 'dark') {
+                phoneContainer.classList.add('dark-theme');
+            } else {
+                phoneContainer.classList.remove('dark-theme');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', applyStoredTheme);
+    </script>
+</body>
+</html>

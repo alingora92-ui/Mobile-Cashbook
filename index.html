@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cash Book UI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="scripts/dexie.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#162447">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: #e2e2e2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 7px;
+        }
+
+        /* Device Frame Mock */
+        .phone-container {
+            width: 95vw;
+            height: 100vh;
+            background-color: #f7f9fa;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transform: translateZ(0); /* creates a containing block so position:fixed children anchor to the device screen, not the browser viewport */
+        }
+
+        /* Header Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px 10px 24px;
+            background-color: #fff;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #111;
+            letter-spacing: 0.5px;
+            margin-left: auto;
+        }
+
+        .menu-btn {
+            font-size: 20px;
+            color: #333;
+            cursor: pointer;
+            margin-left: auto;
+        }
+
+        /* Top Nav Tabs */
+        .tabs-container {
+            display: flex;
+            gap: 15px;
+            padding: 10px 24px 20px 24px;
+            background-color: #fff;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+
+        .tab-savings { background-color: #2e7d32; }
+        .tab-loans { background-color: #c62828; }
+
+        /* List View Area */
+        .customer-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Card Component */
+        .customer-card {
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .customer-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+        }
+        .customer-card.green-indicator::before { background-color: #2e7d32; }
+        .customer-card.red-indicator::before { background-color: #c62828; }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 500;
+            font-size: 18px;
+            margin-left: 8px;
+            margin-right: 15px;
+        }
+        .avatar.green-bg { background-color: #2e7d32; }
+        .avatar.red-bg { background-color: #c62828; }
+
+        .customer-info {
+            flex: 1;
+        }
+
+        .customer-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: #222;
+            margin-bottom: 2px;
+        }
+
+        .customer-phone {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .dashboard-link {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            min-width: 70px;
+        }
+
+        .dashboard-link i {
+            font-size: 16px;
+            color: #222;
+        }
+
+        .dashboard-link span {
+            font-size: 9px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .empty-state {
+            padding: 40px 20px;
+            font-size: 13px;
+            color: #888;
+            text-align: center;
+        }
+
+        /* Floating Action Buttons (FAB) */
+        .fab-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10;
+        }
+
+        .fab-main {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-color: #2e7d32;
+            border: none;
+            color: white;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+        }
+
+        /* -------------------------------------------
+           OFF-CANVAS SIDE DRAWER UPDATED STYLES
+        ------------------------------------------- */
+        .drawer-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.4);
+            z-index: 30;
+            display: none;
+            justify-content: flex-end;
+        }
+
+        .drawer {
+            width: 270px;
+            height: 100%;
+            background-color: white;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.15);
+            transform: translateX(100%);
+            transition: transform 0.25s ease-out;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer-overlay.active {
+            display: flex;
+        }
+
+        .drawer-overlay.active .drawer {
+            transform: translateX(0);
+        }
+
+        /* Drawer Top Profile Segment */
+        .drawer-profile-section {
+            padding: 30px 24px 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .drawer-avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background-color: #d32f2f;
+            color: white;
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .drawer-brand {
+            font-size: 18px;
+            font-weight: 700;
+            color: #444;
+            letter-spacing: 0.3px;
+        }
+
+        .drawer-divider {
+            height: 1px;
+            background-color: #e0e0e0;
+            width: 100%;
+        }
+
+        /* Drawer Utility Menu Links Layout */
+        .drawer-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            padding: 10px 0;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .drawer-item {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 14px 24px;
+            color: #2c3e50;
+            cursor: pointer;
+            gap: 20px;
+            position: relative;
+            border: none;
+            background: transparent;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        .drawer-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .drawer-item .icon-wrapper {
+            width: 24px;
+            display: flex;
+            justify-content: center;
+            font-size: 18px;
+            color: #555;
+        }
+
+        .drawer-item .item-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: #333;
+            text-transform: uppercase;
+            flex: 1;
+        }
+
+        /* Specialized Menu Item Micro-details */
+        .calc-symbols {
+            font-size: 12px;
+            color: #555;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+        }
+        
+        .calc-row {
+            display: flex;
+            gap: 4px;
+        }
+
+        .badge-new {
+            background-color: #2e7d32;
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+
+        /* Toggle Theme Switch Component */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .toggle-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #777;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 34px;
+            height: 18px;
+        }
+
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .3s;
+            border-radius: 18px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #777;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(16px);
+        }
+
+        /* Drawer Footer Exit Action Component */
+        .drawer-footer {
+            border-top: 1px solid #e0e0e0;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            cursor: pointer;
+            color: #c62828;
+        }
+
+        .drawer-footer:hover {
+            background-color: #fff5f5;
+        }
+
+        .drawer-footer i {
+            font-size: 18px;
+        }
+
+        .drawer-footer span {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        /* Add Customer Pop-up CSS */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 20;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .popup-card {
+            width: 100%;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .popup-header {
+            padding: 14px;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            background-color: #2e7d32;
+        }
+
+        .popup-body {
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .input-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i {
+            position: absolute;
+            left: 0;
+            font-size: 14px;
+            color: #222;
+            width: 20px;
+            text-align: center;
+        }
+
+        .input-wrapper input, .input-wrapper select {
+            width: 100%;
+            border: none;
+            border-bottom: 1px solid #b0bec5;
+            padding: 4px 4px 4px 28px;
+            font-size: 14px;
+            color: #222;
+            background-color: #eceff1;
+            outline: none;
+            height: 32px;
+        }
+
+        .popup-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 8px 20px 20px 20px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-cancel { background-color: #e0e0e0; color: #333; }
+        .btn-confirm { background-color: #2e7d32; color: white; }
+
+        /* Balance Field */
+        .balance-field {
+            position: relative;
+            margin: 0 20px 16px 20px;
+            padding: 16px 14px 14px 14px;
+            border: 1px solid #d0d0d0;
+            border-radius: 8px;
+            background-color: #fff;
+            text-align: center;
+        }
+
+        .balance-label {
+            position: absolute;
+            top: -9px;
+            left: 12px;
+            background-color: #f7f9fa;
+            padding: 0 6px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #555;
+            text-transform: uppercase;
+        }
+
+        .balance-amount {
+            font-size: 22px;
+            font-weight: 700;
+            color: #111;
+        }
+
+        /* Drawer Logo (replaces avatar) */
+        .drawer-logo {
+            width: 60px;
+            height: 60px;
+            display: block;
+            margin: 0 auto;
+            border-radius: 50%;
+            object-fit: cover;
+            background-color: #eceff1;
+        }
+
+        /* Bottom-center company logo footer */
+        .drawer-logo-footer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 24px 18px 24px;
+        }
+
+        .drawer-logo-mark {
+            width: 52px;
+            height: 52px;
+        }
+
+        .drawer-logo-wordmark {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: #2c4770;
+        }
+
+        /* -------------------------------------------
+           DARK THEME
+        ------------------------------------------- */
+        .phone-container.dark-theme {
+            background-color: #121212;
+        }
+
+        .dark-theme .header,
+        .dark-theme .tabs-container {
+            background-color: #1e1e1e;
+        }
+
+        .dark-theme .header h1,
+        .dark-theme .menu-btn {
+            color: #f1f1f1;
+        }
+
+        .dark-theme .customer-list {
+            background-color: #121212;
+        }
+
+        .dark-theme .customer-card {
+            background-color: #1e1e1e;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .dark-theme .customer-name {
+            color: #f1f1f1;
+        }
+
+        .dark-theme .customer-phone {
+            color: #aaa;
+        }
+
+        .dark-theme .dashboard-link i,
+        .dark-theme .dashboard-link span {
+            color: #ddd;
+        }
+
+        .dark-theme .empty-state {
+            color: #888;
+        }
+    .dashboard-link{
+        border:none;
+        background: transparent;
+    }
+
+        .dark-theme .balance-field {
+            background-color: #1e1e1e;
+            border-color: #3a3a3a;
+        }
+
+        .dark-theme .balance-label {
+            background-color: #121212;
+            color: #bbb;
+        }
+
+        .dark-theme .balance-amount {
+            color: #f1f1f1;
+        }
+
+        .dark-theme .drawer {
+            background-color: #1e1e1e;
+        }
+
+        .dark-theme .drawer-brand {
+            color: #eee;
+        }
+
+        .dark-theme .drawer-logo-wordmark {
+            color: #eeda9d;
+        }
+
+        .dark-theme .drawer-divider,
+        .dark-theme .drawer-footer {
+            border-color: #333;
+        }
+
+        .dark-theme .drawer-item:hover {
+            background-color: #2a2a2a;
+        }
+
+        .dark-theme .drawer-item .item-text {
+            color: #eee;
+        }
+
+        .dark-theme .drawer-item .icon-wrapper {
+            color: #ccc;
+        }
+
+        .dark-theme .popup-card {
+            background-color: #1e1e1e;
+        }
+
+        .dark-theme .input-label {
+            color: #ccc;
+        }
+
+        .dark-theme .input-wrapper input,
+        .dark-theme .input-wrapper select {
+            background-color: #2a2a2a;
+            color: #f1f1f1;
+        }
+
+        .dark-theme .input-wrapper i {
+            color: #ddd;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container">
+        <div class="header">
+            <h1>CASH BOOK</h1>
+            <div class="menu-btn" onclick="toggleDrawer(true)"><i class="fa-solid fa-bars"></i></div>
+        </div>
+
+        <div class="tabs-container">
+            <button class="tab-btn tab-savings" onclick="setBalanceView('savings')">SAVINGS</button>
+            <button class="tab-btn tab-loans" onclick="setBalanceView('loans')">LOANS</button>
+        </div>
+
+        <div class="balance-field" id="balanceField">
+            <span class="balance-label" id="balanceLabel">Total Loans Balance</span>
+            <div class="balance-amount" id="balanceAmount">₦0</div>
+        </div>
+
+        <div class="customer-list" id="customerList"></div>
+
+        <div class="fab-container">
+            <button class="fab-main" onclick="openPopup()" title="Add Customer"><i class="fa-solid fa-plus"></i></button>
+        </div>
+
+        <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer(false)">
+            <div class="drawer" onclick="event.stopPropagation()">
+                
+                <div class="drawer-profile-section">
+                    <div class="drawer-brand">CASH BOOK</div>
+                </div>
+
+                <div class="drawer-divider"></div>
+
+                <ul class="drawer-menu">
+                    <li>
+                        <button type="button" class="drawer-item" onclick="window.location.href='calculator/calculator.html'">
+                            <div class="icon-wrapper"><i class="fa-solid fa-calculator"></i></div>
+                            <span class="item-text">Calculator</span>
+                            <div class="calc-symbols">
+                                <div class="calc-row"><span>+</span><span>-</span></div>
+                                <div class="calc-row"><span>*</span><span>/</span></div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right" style="font-size: 10px; margin-left: 8px; color:#555;"></i>
+                        </button>
+                    </li>
+
+                    <li>
+                        <button type="button" class="drawer-item" onclick="window.location.href='history/history.html'">
+                            <div class="icon-wrapper"><i class="fa-solid fa-receipt"></i></div>
+                            <span class="item-text">Transaction History</span>
+                            <span class="badge-new">2 new</span>
+                        </button>
+                    </li>
+
+                    <li>
+                        <button type="button" class="drawer-item" onclick="window.location.href='#'">
+                            <div class="icon-wrapper"><i class="fa-solid fa-circle-info"></i></div>
+                            <span class="item-text">About Us</span>
+                        </button>
+                    </li>
+
+                    <li>
+                        <button type="button" class="drawer-item" onclick="window.location.href='#'">
+                            <div class="icon-wrapper"><i class="fa-solid fa-paper-plane"></i></div>
+                            <span class="item-text">Send Feedback</span>
+                        </button>
+                    </li>
+                    
+                    <li class="drawer-item" style="cursor: default; background: transparent;">
+                        <div class="icon-wrapper"><i class="fa-solid fa-moon"></i></div>
+                        <div style="flex: 1; display: flex; flex-direction: column;">
+                            <span class="item-text">Theme Toggle</span>
+                            <div class="toggle-container">
+                                <span class="toggle-label">LIGHT</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="themeToggle">
+                                    <span class="slider"></span>
+                                </label>
+                                <span class="toggle-label">DARK</span>
+                            </div>
+                        </div>
+                        <div class="icon-wrapper" style="align-self: flex-start; margin-top: 2px;"><i class="fa-solid fa-sun" style="font-size: 14px;"></i></div>
+                    </li>
+                </ul>
+
+                <div class="drawer-logo-footer">
+                    <svg class="drawer-logo-mark" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alingora logo">
+                        <defs>
+                            <linearGradient id="alingoraGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#162447"/>
+                                <stop offset="100%" stop-color="#2c4770"/>
+                            </linearGradient>
+                            <linearGradient id="alingoraAccent" x1="0%" y1="100%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#c9a24b"/>
+                                <stop offset="100%" stop-color="#eeda9d"/>
+                            </linearGradient>
+                        </defs>
+                        <rect x="6" y="6" width="108" height="108" rx="24" fill="url(#alingoraGrad)"/>
+                        <rect x="6" y="6" width="108" height="108" rx="24" fill="none" stroke="url(#alingoraAccent)" stroke-width="2"/>
+                        <text x="60" y="78" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="700" fill="#f7f4ea">A</text>
+                        <path d="M26 88 L48 68 L60 78 L92 44" fill="none" stroke="url(#alingoraAccent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="92" cy="44" r="5" fill="#eeda9d"/>
+                    </svg>
+                    <div class="drawer-logo-wordmark">ALINGORA</div>
+                </div>
+
+                <div class="drawer-footer">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                    <span>Log Out</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="overlay" id="popupOverlay">
+            <div class="popup-card">
+                <div class="popup-header">ADD CUSTOMER</div>
+                <form id="addCustomerForm" onsubmit="handleFormSubmit(event)">
+                    <div class="popup-body">
+                        <div class="input-group">
+                            <label class="input-label">Customer Name</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-user"></i>
+                                <input type="text" id="custName" required placeholder="e.g. MUSA">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Phone Number</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-phone"></i>
+                                <input type="text" id="custPhone" required placeholder="e.g. 090721862">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Profile Category Type</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-layer-group"></i>
+                                <select id="custStatus">
+                                    <option value="green">Savings View (Green)</option>
+                                    <option value="red">Loans View (Red)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="popup-actions">
+                        <button type="button" class="btn btn-cancel" onclick="closePopup()">Cancel</button>
+                        <button type="submit" class="btn btn-confirm">Confirm</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dexie Database Setup
+        // 'loans' and 'savings' stores are declared now so the schema is
+        // ready when the calculator/history/profile pages are wired in too.
+        const db = new Dexie('CashBookDB');
+        db.version(1).stores({
+            customers: '++id, name, phone, status, initial',
+            loans: '++id, customerId, item, qty, amount, date, paid',
+            savings: '++id, customerId, action, amount, date'
+        });
+
+        async function renderCustomerList() {
+            const listContainer = document.getElementById('customerList');
+            listContainer.innerHTML = '';
+
+            const customers = await db.customers.toArray();
+
+            if (customers.length === 0) {
+                listContainer.innerHTML = '<div class="empty-state">No customers yet. Tap the + button to add one.</div>';
+                return;
+            }
+
+            customers.forEach(customer => {
+                const card = document.createElement('div');
+                card.className = `customer-card ${customer.status}-indicator`;
+
+                card.innerHTML = `
+                    <div class="avatar ${customer.status}-bg">${customer.initial}</div>
+                    <div class="customer-info">
+                        <div class="customer-name">${customer.name}</div>
+                        <div class="customer-phone">${customer.phone}</div>
+                    </div>
+                    <button class="dashboard-link" onclick="viewCustomerProfile(${customer.id}, '${customer.status}')">
+                        <i class="fa-solid fa-gauge-high"></i>
+                        <span>View Dashboard</span>
+                    </button>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        // Drawer Operations Setup
+        function viewCustomerProfile(id, status) {
+            if (status === 'red') {
+                window.location.href = `profile/loans.html?id=${id}`;
+            } else {
+                window.location.href = `profile/savings.html?id=${id}`;
+            }
+        }
+
+        function toggleDrawer(open) {
+            const drawerOverlay = document.getElementById('drawerOverlay');
+            if (open) {
+                drawerOverlay.classList.add('active');
+            } else {
+                drawerOverlay.classList.remove('active');
+            }
+        }
+
+        // Customer Modal Add Form Setup
+        const overlay = document.getElementById('popupOverlay');
+        const form = document.getElementById('addCustomerForm');
+
+        function openPopup() { overlay.style.display = 'flex'; }
+        
+        function closePopup() { 
+            overlay.style.display = 'none'; 
+            form.reset();
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const status = document.getElementById('custStatus').value;
+            
+            if(name && phone) {
+                const initial = name.charAt(0).toUpperCase();
+                db.customers.add({
+                    name: name.toUpperCase(),
+                    phone: phone,
+                    status: status,
+                    initial: initial
+                }).then(() => {
+                    renderCustomerList();
+                    closePopup();
+                });
+            }
+        }
+
+        // Theme Toggle Setup
+        const phoneContainer = document.querySelector('.phone-container');
+        const themeToggle = document.getElementById('themeToggle');
+
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                phoneContainer.classList.add('dark-theme');
+                themeToggle.checked = true;
+            } else {
+                phoneContainer.classList.remove('dark-theme');
+                themeToggle.checked = false;
+            }
+        }
+
+        themeToggle.addEventListener('change', () => {
+            const theme = themeToggle.checked ? 'dark' : 'light';
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+        });
+
+        // Balance Field Setup — computed live from the loans/savings tables
+        const balanceLabel = document.getElementById('balanceLabel');
+        const balanceAmount = document.getElementById('balanceAmount');
+
+        async function computeTotalLoansBalance() {
+            const loans = await db.loans.toArray();
+            return loans.reduce((sum, l) => sum + l.amount, 0);
+        }
+
+        async function computeTotalMoneySaved() {
+            const savings = await db.savings.toArray();
+            return savings.reduce((sum, s) => sum + (s.action === 'Deposit' ? s.amount : -s.amount), 0);
+        }
+
+        async function setBalanceView(view) {
+            if (view === 'savings') {
+                const total = await computeTotalMoneySaved();
+                balanceLabel.textContent = 'Total Money Saved';
+                balanceAmount.textContent = '₦' + total.toLocaleString();
+            } else {
+                const total = await computeTotalLoansBalance();
+                balanceLabel.textContent = 'Total Loans Balance';
+                balanceAmount.textContent = '₦' + total.toLocaleString();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await renderCustomerList();
+            applyTheme(localStorage.getItem('theme') || 'light');
+            await setBalanceView('loans');
+        });
+
+        // Persistent Storage — asks the browser not to evict this app's data
+        // (IndexedDB/localStorage) under storage pressure, even if the device
+        // is low on space.
+        if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persisted().then((already) => {
+                if (!already) {
+                    navigator.storage.persist().then((granted) => {
+                        console.log(granted ? 'Persistent storage granted' : 'Persistent storage request denied by the browser');
+                    });
+                }
+            });
+        }
+
+        // Service Worker — makes the app installable and fully usable offline
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').then((reg) => {
+                    console.log('Service worker registered:', reg.scope);
+                }).catch((err) => {
+                    console.error('Service worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cash Book - Transaction History</title>
+    <!-- Google Fonts for UI consistency -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for iconography -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: #e2e2e2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Device Container Mock matching previous screens */
+        .phone-container {
+            width: 360px;
+            height: 640px;
+            background-color: #f7f9fa;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Navigation Layout */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 24px 10px 24px;
+            background-color: #fff;
+            border-bottom: 1px solid #f0f2f3;
+        }
+
+        .header .back-btn {
+            font-size: 20px;
+            color: #111;
+            cursor: pointer;
+        }
+        .back-btn{
+            border: none;
+            background: transparent;
+        }
+        .header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111;
+            letter-spacing: 0.5px;
+        }
+
+        .header .menu-btn {
+            font-size: 20px;
+            color: #111;
+            cursor: pointer;
+        }
+
+        /* Content Layout Scroll View */
+        .history-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Metrics Performance Panel Box */
+        .metrics-card {
+            background: #white;
+            background-color: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .metric-block {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            text-align: center;
+        }
+
+        .metric-block:first-child {
+            border-right: 1px solid #eef0f1;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #666;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .text-green { color: #2e7d32; }
+        .text-red { color: #c62828; }
+
+        /* Filter Switcher Menu Navigation */
+        .filter-bar {
+            display: flex;
+            background-color: #eceff1;
+            border-radius: 8px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .filter-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #555;
+            cursor: pointer;
+            border-radius: 6px;
+            text-transform: uppercase;
+            transition: all 0.15s ease;
+        }
+
+        .filter-btn.active {
+            background-color: #fff;
+            color: #111;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Timeline Header Date Divider */
+        .timeline-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .date-divider {
+            font-size: 11px;
+            font-weight: 700;
+            color: #888;
+            padding-left: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Custom Structured Statement Feed Area */
+        .history-list-wrapper {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        .history-row {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid #f5f7f8;
+            transition: background-color 0.1s;
+        }
+
+        .history-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Indicator Line on Left Matrix Rows */
+        .history-row {
+            position: relative;
+        }
+        .history-row::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0; width: 4px;
+        }
+        .history-row.type-savings::before { background-color: #2e7d32; }
+        .history-row.type-loans::before { background-color: #c62828; }
+
+        .row-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            color: white;
+            font-weight: 700;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 14px;
+        }
+        .bg-green { background-color: #2e7d32; }
+        .bg-red { background-color: #c62828; }
+
+        .row-details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .row-title-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .row-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #111;
+        }
+
+        .row-tag {
+            font-size: 9px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 3px;
+            text-transform: uppercase;
+        }
+        .tag-savings { background-color: #e8f5e9; color: #2e7d32; }
+        .tag-loans { background-color: #ffebee; color: #c62828; }
+
+        .row-meta {
+            font-size: 11px;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .row-value-pane {
+            text-align: right;
+        }
+
+        .row-amount {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        /* Empty Filter State Class styling */
+        .no-data-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            color: #888;
+            gap: 8px;
+            text-align: center;
+        }
+        .no-data-state i { font-size: 32px; color: #ccc; }
+        .no-data-state span { font-size: 13px; font-weight: 500; }
+
+        /* -------------------------------------------
+           DARK THEME
+        ------------------------------------------- */
+        .phone-container.dark-theme { background-color: #121212; }
+        .dark-theme .header { background-color: #1e1e1e; border-color: #2a2a2a; }
+        .dark-theme .header .back-btn,
+        .dark-theme .header .menu-btn,
+        .dark-theme .header h1 { color: #f1f1f1; }
+        .dark-theme .metrics-card { background-color: #1e1e1e; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .dark-theme .metric-block:first-child { border-color: #333; }
+        .dark-theme .metric-label { color: #999; }
+        .dark-theme .filter-bar { background-color: #1e1e1e; }
+        .dark-theme .filter-btn { color: #bbb; }
+        .dark-theme .filter-btn.active { background-color: #2a2a2a; color: #fff; }
+        .dark-theme .date-divider { color: #888; }
+        .dark-theme .history-list-wrapper { background-color: #1e1e1e; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .dark-theme .history-row { border-color: #2a2a2a; }
+        .dark-theme .row-name { color: #f1f1f1; }
+        .dark-theme .row-meta { color: #999; }
+        .dark-theme .no-data-state span { color: #999; }
+        .dark-theme .no-data-state i { color: #555; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container" id="phoneContainer">
+        
+        <!-- App Navigation Header -->
+        <div class="header">
+            <button class="back-btn"  onclick="window.location.href='../index.html'"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1>HISTORY LOG</h1>
+            <div class="menu-btn"><i class="fa-solid fa-bars"></i></div>
+        </div>
+
+        <!-- History Display Area -->
+        <div class="history-container">
+            
+            <!-- Structural Summary Matrix Panel Widget -->
+            <div class="metrics-card">
+                <div class="metric-block">
+                    <span class="metric-label">Total Cash In</span>
+                    <span class="metric-value text-green" id="totalCashIn">₦0.00</span>
+                </div>
+                <div class="metric-block">
+                    <span class="metric-label">Total Cash Out</span>
+                    <span class="metric-value text-red" id="totalCashOut">₦0.00</span>
+                </div>
+            </div>
+
+            <!-- Context Filter Segment Bar -->
+            <div class="filter-bar">
+                <button class="filter-btn active" onclick="applyFilter('all', this)">All</button>
+                <button class="filter-btn" onclick="applyFilter('savings', this)">Savings</button>
+                <button class="filter-btn" onclick="applyFilter('loans', this)">Loans</button>
+            </div>
+
+            <!-- Timeline Chronological Container Matrix -->
+            <div id="timelineContainer" class="timeline-group">
+                <div class="date-divider">Today</div>
+                <div class="history-list-wrapper" id="historyLogTarget">
+                    <!-- Dynamic Rows are appended here -->
+                </div>
+            </div>
+
+            <!-- Empty Records State Indicator Block -->
+            <div id="emptyState" class="no-data-state">
+                <i class="fa-solid fa-folder-open"></i>
+                <span>No transaction histories found matching this filter.</span>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- JavaScript Data Processing Engine Core Segment -->
+    <script>
+        // Core structural dataset matching the latest savings & loans pages:
+        // savings entries carry an action (Deposit/Collect) + amount + date;
+        // loans entries carry item + quantity + amount + date, no avatar.
+        const ledgerTransactions = [
+            { id: 1, name: "MUSA", type: "savings", action: "Deposit", amount: 2500, date: "2026-07-15" },
+            { id: 2, name: "NASIRU", type: "loans", item: "Cooking Gas Cylinder", qty: 1, amount: 8000, date: "2026-06-25" },
+            { id: 3, name: "AHMAD", type: "savings", action: "Deposit", amount: 230, date: "2026-07-10" },
+            { id: 4, name: "JOSHUWA", type: "loans", item: "School Books", qty: 5, amount: 6000, date: "2026-07-02" },
+            { id: 5, name: "NASIRU", type: "savings", action: "Collect", amount: 500, date: "2026-07-08" }
+        ];
+
+        function formatNaira(amount) {
+            return "₦" + Math.abs(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatDate(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // A savings deposit is cash in; a savings collect and every loan given out is cash out
+        function signedAmount(tx) {
+            if (tx.type === 'savings') {
+                return tx.action === 'Deposit' ? tx.amount : -tx.amount;
+            }
+            return -tx.amount;
+        }
+
+        function renderMetrics() {
+            let cashIn = 0;
+            let cashOut = 0;
+            ledgerTransactions.forEach(tx => {
+                const value = signedAmount(tx);
+                if (value >= 0) cashIn += value; else cashOut += Math.abs(value);
+            });
+            document.getElementById('totalCashIn').textContent = '+' + formatNaira(cashIn);
+            document.getElementById('totalCashOut').textContent = '-' + formatNaira(cashOut);
+        }
+
+        function renderLedgerItems(filterCriteria = 'all') {
+            const container = document.getElementById('historyLogTarget');
+            const emptyState = document.getElementById('emptyState');
+            const timelineContainer = document.getElementById('timelineContainer');
+            
+            container.innerHTML = '';
+            
+            // Apply category condition filters
+            const filteredSet = ledgerTransactions.filter(item => {
+                if (filterCriteria === 'all') return true;
+                return item.type === filterCriteria;
+            });
+
+            // Display fallback view if targeted records are empty
+            if (filteredSet.length === 0) {
+                timelineContainer.style.display = 'none';
+                emptyState.style.display = 'flex';
+                return;
+            } else {
+                timelineContainer.style.display = 'flex';
+                emptyState.style.display = 'none';
+            }
+
+            // Build UI element rows inside container targets
+            filteredSet.forEach(tx => {
+                const row = document.createElement('div');
+                
+                // Color maps to context classes
+                const isSavings = tx.type === 'savings';
+                const typeClass = isSavings ? 'type-savings' : 'type-loans';
+                const tagClass = isSavings ? 'tag-savings' : 'tag-loans';
+                const value = signedAmount(tx);
+                const textClass = value >= 0 ? 'text-green' : 'text-red';
+                const sign = value >= 0 ? '+' : '-';
+
+                // Savings rows show the action performed; loan rows show item, quantity and price
+                const metaText = isSavings
+                    ? tx.action
+                    : `${tx.qty} item(s) &middot; ${tx.item}`;
+
+                row.className = `history-row ${typeClass}`;
+                row.innerHTML = `
+                    <div class="row-details">
+                        <div class="row-title-line">
+                            <span class="row-name">${tx.name}</span>
+                            <span class="row-tag ${tagClass}">${tx.type}</span>
+                        </div>
+                        <div class="row-meta">
+                            <i class="fa-regular fa-comment-dots"></i>
+                            <span>${metaText}</span>
+                        </div>
+                        <div class="row-meta">
+                            <i class="fa-regular fa-calendar"></i>
+                            <span>${formatDate(tx.date)}</span>
+                        </div>
+                    </div>
+                    <div class="row-value-pane">
+                        <div class="row-amount ${textClass}">${sign}${formatNaira(value)}</div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Segment component visibility controller 
+        function applyFilter(filterType, element) {
+            // Remove active selector tags from matching tabs
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+            
+            renderLedgerItems(filterType);
+        }
+
+        // Theme Preference
+        function applyStoredTheme() {
+            const theme = localStorage.getItem('theme');
+            const phoneContainer = document.getElementById('phoneContainer');
+            if (theme === 'dark') {
+                phoneContainer.classList.add('dark-theme');
+            } else {
+                phoneContainer.classList.remove('dark-theme');
+            }
+        }
+
+        // Initialize display configuration instantly on window load
+        document.addEventListener('DOMContentLoaded', () => {
+            applyStoredTheme();
+            renderMetrics();
+            renderLedgerItems('all');
+        });
+    </script>
+</body>
+</html>

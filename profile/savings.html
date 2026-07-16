@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard - MUSA</title>
+    <!-- Google Fonts for UI styling matching the app context -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="../scripts/dexie.min.js"></script>
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" href="../icons/favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#162447">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: #e2e2e2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Device Frame Mock */
+        .phone-container {
+            width: 360px;
+            height: 640px;
+            background-color: #f7f9fa;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Layout Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 24px 10px 24px;
+            background-color: transparent;
+        }
+
+        .header .back-btn {
+            font-size: 20px;
+            color: #111;
+            cursor: pointer;
+        }
+    .back-btn{
+        border:none;
+        background: transparent;
+    }
+
+        .header .delete-btn {
+            font-size: 20px;
+            color: #c62828;
+            cursor: pointer;
+        }
+
+        /* Dashboard Container Layout */
+        .dashboard-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 20px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Main Dashboard Header Text */
+        .dashboard-title-area {
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        .dashboard-title-area h2 {
+            font-size: 18px;
+            font-weight: 500;
+            color: #111;
+            letter-spacing: 0.3px;
+            line-height: 1.4;
+        }
+
+        /* Card Balance Component */
+        .summary-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px 20px 20px 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            position: relative;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        /* Dynamic floating letter badge on card */
+        .summary-card .avatar-badge {
+            position: absolute;
+            top: -22px;
+            left: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: #2e7d32;
+            color: white;
+            font-weight: 500;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .balance-label {
+            font-size: 11px;
+            color: #666;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .balance-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #2e7d32;
+            margin-top: 6px;
+        }
+
+        /* Deposit / Collect Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .deposit-btn { background-color: #2e7d32; }
+        .collect-btn { background-color: #c62828; }
+
+        /* Transactions List Section */
+        .transactions-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .transactions-section-title {
+            font-size: 15px;
+            font-weight: 500;
+            color: #111;
+        }
+
+        .transactions-wrapper {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border-left: 5px solid #2e7d32;
+        }
+
+        .tx-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-bottom: 1px solid #f2f4f5;
+        }
+
+        .tx-row:last-child {
+            border-bottom: none;
+        }
+
+        .tx-action {
+            font-size: 13px;
+            font-weight: 700;
+            color: #111;
+        }
+
+        .tx-date {
+            font-size: 11px;
+            color: #666;
+            margin-top: 1px;
+        }
+
+        .tx-amount {
+            font-size: 13px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .empty-state {
+            padding: 20px 14px;
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+        }
+
+        .text-green { color: #2e7d32; }
+        .text-red { color: #c62828; }
+
+        /* Popup / Overlay (shared pattern) */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 20;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .popup-card {
+            width: 100%;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .popup-header {
+            padding: 14px;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            background-color: #2e7d32;
+        }
+
+        .popup-header.danger {
+            background-color: #c62828;
+        }
+
+        .popup-body {
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .popup-text {
+            font-size: 13px;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .input-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i {
+            position: absolute;
+            left: 0;
+            font-size: 14px;
+            color: #222;
+            width: 20px;
+            text-align: center;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            border: none;
+            border-bottom: 1px solid #b0bec5;
+            padding: 4px 4px 4px 28px;
+            font-size: 14px;
+            color: #222;
+            background-color: #eceff1;
+            outline: none;
+            height: 32px;
+        }
+
+        .popup-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 8px 20px 20px 20px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-cancel { background-color: #e0e0e0; color: #333; }
+        .btn-confirm { background-color: #2e7d32; color: white; }
+        .btn-danger { background-color: #c62828; color: white; }
+
+        /* -------------------------------------------
+           DARK THEME
+        ------------------------------------------- */
+        .phone-container.dark-theme { background-color: #121212; }
+        .dark-theme .header .back-btn { color: #f1f1f1; }
+        .dark-theme .header .delete-btn { color: #ff6b6b; }
+        .dark-theme .dashboard-title-area h2 { color: #f1f1f1; }
+        .dark-theme .summary-card { background-color: #1e1e1e; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .dark-theme .balance-label { color: #aaa; }
+        .dark-theme .transactions-section-title { color: #eee; }
+        .dark-theme .transactions-wrapper { background-color: #1e1e1e; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .dark-theme .tx-row { border-color: #2a2a2a; }
+        .dark-theme .tx-action { color: #f1f1f1; }
+        .dark-theme .tx-date { color: #aaa; }
+        .dark-theme .empty-state { color: #888; }
+        .dark-theme .popup-card { background-color: #1e1e1e; }
+        .dark-theme .popup-text { color: #ddd; }
+        .dark-theme .input-label { color: #ccc; }
+        .dark-theme .input-wrapper input { background-color: #2a2a2a; color: #f1f1f1; }
+        .dark-theme .input-wrapper i { color: #ddd; }
+        .dark-theme .btn-cancel { background-color: #333; color: #eee; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container" id="phoneContainer">
+
+        <!-- Dashboard Workspace Header Navigation -->
+        <div class="header">
+            <button class="back-btn"  onclick="window.location.href='../index.html'" ><i class="fa-solid fa-arrow-left"></i></button>
+            <div class="delete-btn" onclick="openDeletePopup()"><i class="fa-solid fa-trash"></i></div>
+        </div>
+
+        <div class="dashboard-container">
+            <!-- Header Label Text block -->
+            <div class="dashboard-title-area">
+                <h2>SAVINGS ACCOUNT<br>for <span id="customerName">Customer</span></h2>
+            </div>
+
+            <!-- Balance Card -->
+            <div class="summary-card">
+                <div class="avatar-badge" id="customerAvatar">?</div>
+                <div class="balance-label">Account Balance</div>
+                <div class="balance-value" id="savingsBalance">₦0.00</div>
+            </div>
+
+            <!-- Deposit / Collect Buttons -->
+            <div class="action-buttons">
+                <button class="action-btn deposit-btn" onclick="openTxPopup('deposit')">Deposit</button>
+                <button class="action-btn collect-btn" onclick="openTxPopup('collect')">Collect</button>
+            </div>
+
+            <!-- Transaction History List -->
+            <div class="transactions-section">
+                <h3 class="transactions-section-title">Transaction History</h3>
+                <div class="transactions-wrapper" id="txContainer">
+                    <!-- Javascript appends transaction rows dynamically here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Deposit / Collect Popup -->
+        <div class="overlay" id="txOverlay">
+            <div class="popup-card">
+                <div class="popup-header" id="txPopupHeader">DEPOSIT MONEY</div>
+                <form id="txForm" onsubmit="handleTxSubmit(event)">
+                    <div class="popup-body">
+                        <div class="input-group">
+                            <label class="input-label">Amount</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-naira-sign"></i>
+                                <input type="number" id="txAmount" min="0" step="0.01" required placeholder="e.g. 5000">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="popup-actions">
+                        <button type="button" class="btn btn-cancel" onclick="closeTxPopup()">Cancel</button>
+                        <button type="submit" class="btn btn-confirm">Confirm</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Customer Popup -->
+        <div class="overlay" id="deleteOverlay">
+            <div class="popup-card">
+                <div class="popup-header danger">DELETE CUSTOMER</div>
+                <div class="popup-body">
+                    <p class="popup-text">Delete this customer and all their savings history? This action cannot be undone.</p>
+                </div>
+                <div class="popup-actions">
+                    <button type="button" class="btn btn-cancel" onclick="closeDeletePopup()">Cancel</button>
+                    <button type="button" class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Isolated Dynamic rendering script context -->
+    <script>
+        // Dexie Database Setup (shared with index.html — same name/schema)
+        const db = new Dexie('CashBookDB');
+        db.version(1).stores({
+            customers: '++id, name, phone, status, initial',
+            loans: '++id, customerId, item, qty, amount, date, paid',
+            savings: '++id, customerId, action, amount, date'
+        });
+
+        // Which customer's savings this page is showing, e.g. profile/savings.html?id=3
+        const params = new URLSearchParams(window.location.search);
+        const customerId = parseInt(params.get('id'), 10);
+
+        let pendingTxType = null;
+
+        function formatNaira(amount) {
+            return "₦" + Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatDate(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        async function loadCustomerInfo() {
+            if (!customerId) return;
+            const customer = await db.customers.get(customerId);
+            if (customer) {
+                document.getElementById('customerName').textContent = customer.name;
+                document.getElementById('customerAvatar').textContent = customer.initial;
+            }
+        }
+
+        async function renderTransactions() {
+            const container = document.getElementById('txContainer');
+            container.innerHTML = '';
+
+            const transactionsData = customerId
+                ? await db.savings.where('customerId').equals(customerId).toArray()
+                : [];
+
+            if (transactionsData.length === 0) {
+                container.innerHTML = '<div class="empty-state">No transactions yet.</div>';
+            } else {
+                transactionsData.forEach(tx => {
+                    const row = document.createElement('div');
+                    row.className = 'tx-row';
+                    const isDeposit = tx.action === 'Deposit';
+                    const sign = isDeposit ? '+' : '-';
+                    const textClass = isDeposit ? 'text-green' : 'text-red';
+
+                    row.innerHTML = `
+                        <div>
+                            <div class="tx-action">${tx.action}</div>
+                            <div class="tx-date">${formatDate(tx.date)}</div>
+                        </div>
+                        <div class="tx-amount ${textClass}">${sign}${formatNaira(tx.amount)}</div>
+                    `;
+                    container.appendChild(row);
+                });
+            }
+
+            // This balance is scoped to this customer; index.html's admin total is
+            // computed separately from the full 'savings' table, so both stay in
+            // sync automatically since they read from the same Dexie database.
+            const balance = transactionsData.reduce((sum, tx) => sum + (tx.action === 'Deposit' ? tx.amount : -tx.amount), 0);
+            document.getElementById('savingsBalance').textContent = formatNaira(balance);
+        }
+
+        // Deposit / Collect Popup
+        const txOverlay = document.getElementById('txOverlay');
+        const txForm = document.getElementById('txForm');
+        const txPopupHeader = document.getElementById('txPopupHeader');
+
+        function openTxPopup(type) {
+            pendingTxType = type;
+            txPopupHeader.textContent = type === 'deposit' ? 'DEPOSIT MONEY' : 'COLLECT MONEY';
+            txOverlay.style.display = 'flex';
+        }
+
+        function closeTxPopup() {
+            txOverlay.style.display = 'none';
+            txForm.reset();
+            pendingTxType = null;
+        }
+
+        async function handleTxSubmit(event) {
+            event.preventDefault();
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            if (amount > 0 && pendingTxType && customerId) {
+                await db.savings.add({
+                    customerId: customerId,
+                    action: pendingTxType === 'deposit' ? 'Deposit' : 'Collect',
+                    amount: amount,
+                    date: new Date().toISOString().slice(0, 10)
+                });
+                await renderTransactions();
+                closeTxPopup();
+            }
+        }
+
+        // Delete Customer Popup
+        function openDeletePopup() { document.getElementById('deleteOverlay').style.display = 'flex'; }
+        function closeDeletePopup() { document.getElementById('deleteOverlay').style.display = 'none'; }
+
+        async function confirmDelete() {
+            // Cascade delete: this customer's savings, their loans, then the
+            // customer record itself, so nothing related to them is left in the db.
+            if (customerId) {
+                await db.savings.where('customerId').equals(customerId).delete();
+                await db.loans.where('customerId').equals(customerId).delete();
+                await db.customers.delete(customerId);
+            }
+            closeDeletePopup();
+            window.location.href = '../index.html';
+        }
+
+        // Theme Preference
+        function applyStoredTheme() {
+            const theme = localStorage.getItem('theme');
+            const phoneContainer = document.getElementById('phoneContainer');
+            if (theme === 'dark') {
+                phoneContainer.classList.add('dark-theme');
+            } else {
+                phoneContainer.classList.remove('dark-theme');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            applyStoredTheme();
+            await loadCustomerInfo();
+            await renderTransactions();
+        });
+
+        // Persistent Storage — same request as index.html, so this origin's
+        // IndexedDB data is protected from eviction under storage pressure.
+        if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persisted().then((already) => {
+                if (!already) {
+                    navigator.storage.persist();
+                }
+            });
+        }
+
+        // Service Worker — registered from every page so it's available no
+        // matter which screen the app is first opened on.
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('../sw.js').catch((err) => {
+                    console.error('Service worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
