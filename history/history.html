@@ -3,11 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cash Book - Transaction History</title>
+    <title>Transaction History | Mobile Cashbook by Alingora</title>
+    <meta name="description" content="Chronological log of every loan and savings transaction in Mobile Cashbook by Alingora.">
+    <meta name="author" content="Alingora">
     <!-- Google Fonts for UI consistency -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for iconography -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="../scripts/dexie.min.js"></script>
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" href="../icons/favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#1b5e20">
     <style>
         * {
             box-sizing: border-box;
@@ -271,6 +278,88 @@
         .no-data-state i { font-size: 32px; color: #ccc; }
         .no-data-state span { font-size: 13px; font-weight: 500; }
 
+        /* Load More control */
+        .load-more-btn {
+            display: none;
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background-color: #eceff1;
+            color: #333;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+        }
+
+        .load-more-btn:hover {
+            background-color: #e0e3e5;
+        }
+
+        /* Popup / Overlay (shared pattern, for the storage-prune prompt) */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 20;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .popup-card {
+            width: 100%;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .popup-header {
+            padding: 14px;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            background-color: #c62828;
+        }
+
+        .popup-body {
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .popup-text {
+            font-size: 13px;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .popup-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 8px 20px 20px 20px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-cancel { background-color: #e0e0e0; color: #333; }
+        .btn-danger { background-color: #c62828; color: white; }
+
         /* -------------------------------------------
            DARK THEME
         ------------------------------------------- */
@@ -292,6 +381,11 @@
         .dark-theme .row-meta { color: #999; }
         .dark-theme .no-data-state span { color: #999; }
         .dark-theme .no-data-state i { color: #555; }
+        .dark-theme .load-more-btn { background-color: #2a2a2a; color: #eee; }
+        .dark-theme .load-more-btn:hover { background-color: #333; }
+        .dark-theme .popup-card { background-color: #1e1e1e; }
+        .dark-theme .popup-text { color: #ddd; }
+        .dark-theme .btn-cancel { background-color: #333; color: #eee; }
     </style>
 </head>
 <body>
@@ -329,10 +423,10 @@
 
             <!-- Timeline Chronological Container Matrix -->
             <div id="timelineContainer" class="timeline-group">
-                <div class="date-divider">Today</div>
                 <div class="history-list-wrapper" id="historyLogTarget">
                     <!-- Dynamic Rows are appended here -->
                 </div>
+                <button type="button" class="load-more-btn" id="loadMoreBtn" onclick="loadMore()">Load More</button>
             </div>
 
             <!-- Empty Records State Indicator Block -->
@@ -343,20 +437,45 @@
 
         </div>
 
+        <!-- Storage Prune Popup -->
+        <div class="overlay" id="pruneOverlay">
+            <div class="popup-card">
+                <div class="popup-header">FREE UP STORAGE</div>
+                <div class="popup-body">
+                    <p class="popup-text">Your history has reached <strong id="pruneCount">300</strong> records. Delete the oldest 200 to free up space on your phone? This can't be undone.</p>
+                </div>
+                <div class="popup-actions">
+                    <button type="button" class="btn btn-cancel" onclick="dismissPrunePopup()">Not Now</button>
+                    <button type="button" class="btn btn-danger" onclick="confirmPrune()">Delete Oldest 200</button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- JavaScript Data Processing Engine Core Segment -->
     <script>
-        // Core structural dataset matching the latest savings & loans pages:
-        // savings entries carry an action (Deposit/Collect) + amount + date;
-        // loans entries carry item + quantity + amount + date, no avatar.
-        const ledgerTransactions = [
-            { id: 1, name: "MUSA", type: "savings", action: "Deposit", amount: 2500, date: "2026-07-15" },
-            { id: 2, name: "NASIRU", type: "loans", item: "Cooking Gas Cylinder", qty: 1, amount: 8000, date: "2026-06-25" },
-            { id: 3, name: "AHMAD", type: "savings", action: "Deposit", amount: 230, date: "2026-07-10" },
-            { id: 4, name: "JOSHUWA", type: "loans", item: "School Books", qty: 5, amount: 6000, date: "2026-07-02" },
-            { id: 5, name: "NASIRU", type: "savings", action: "Collect", amount: 500, date: "2026-07-08" }
-        ];
+        // Dexie Database Setup (shared with index.html — same name/schema)
+        const db = new Dexie('CashBookDB');
+        db.version(1).stores({
+            customers: '++id, name, phone, status, initial',
+            loans: '++id, customerId, item, qty, amount, date, paid',
+            savings: '++id, customerId, action, amount, date'
+        });
+        db.version(2).stores({
+            customers: '++id, name, phone, status, initial',
+            loans: '++id, customerId, item, qty, unit, amount, date, paid',
+            savings: '++id, customerId, action, amount, date',
+            history: '++id, customerId, type, action, timestamp'
+        });
+
+        const PAGE_SIZE = 50;
+        const PRUNE_THRESHOLD = 300;
+        const PRUNE_COUNT = 200;
+
+        let fullHistory = [];   // all records, sorted newest → oldest
+        let currentFilter = 'all';
+        let visibleCount = 0;
 
         function formatNaira(amount) {
             return "₦" + Math.abs(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -367,18 +486,19 @@
             return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
         }
 
-        // A savings deposit is cash in; a savings collect and every loan given out is cash out
+        // A savings deposit is cash in, a collect is cash out;
+        // a loan given out is cash out, a loan repaid is cash in.
         function signedAmount(tx) {
             if (tx.type === 'savings') {
                 return tx.action === 'Deposit' ? tx.amount : -tx.amount;
             }
-            return -tx.amount;
+            return tx.action === 'Loan Paid' ? tx.amount : -tx.amount;
         }
 
         function renderMetrics() {
             let cashIn = 0;
             let cashOut = 0;
-            ledgerTransactions.forEach(tx => {
+            fullHistory.forEach(tx => {
                 const value = signedAmount(tx);
                 if (value >= 0) cashIn += value; else cashOut += Math.abs(value);
             });
@@ -386,34 +506,42 @@
             document.getElementById('totalCashOut').textContent = '-' + formatNaira(cashOut);
         }
 
-        function renderLedgerItems(filterCriteria = 'all') {
+        function getFilteredHistory(filterCriteria) {
+            if (filterCriteria === 'all') return fullHistory;
+            return fullHistory.filter(item => item.type === filterCriteria);
+        }
+
+        // Renders the next page of rows for the current filter. Pass reset=true
+        // to start over from the top (used when switching filters or reloading).
+        function renderLedgerItems(filterCriteria = 'all', reset = false) {
+            currentFilter = filterCriteria;
             const container = document.getElementById('historyLogTarget');
             const emptyState = document.getElementById('emptyState');
             const timelineContainer = document.getElementById('timelineContainer');
-            
-            container.innerHTML = '';
-            
-            // Apply category condition filters
-            const filteredSet = ledgerTransactions.filter(item => {
-                if (filterCriteria === 'all') return true;
-                return item.type === filterCriteria;
-            });
+            const loadMoreBtn = document.getElementById('loadMoreBtn');
 
-            // Display fallback view if targeted records are empty
+            if (reset) {
+                container.innerHTML = '';
+                visibleCount = 0;
+            }
+
+            const filteredSet = getFilteredHistory(filterCriteria);
+
             if (filteredSet.length === 0) {
                 timelineContainer.style.display = 'none';
                 emptyState.style.display = 'flex';
+                loadMoreBtn.style.display = 'none';
                 return;
             } else {
                 timelineContainer.style.display = 'flex';
                 emptyState.style.display = 'none';
             }
 
-            // Build UI element rows inside container targets
-            filteredSet.forEach(tx => {
+            const nextSlice = filteredSet.slice(visibleCount, visibleCount + PAGE_SIZE);
+
+            nextSlice.forEach(tx => {
                 const row = document.createElement('div');
-                
-                // Color maps to context classes
+
                 const isSavings = tx.type === 'savings';
                 const typeClass = isSavings ? 'type-savings' : 'type-loans';
                 const tagClass = isSavings ? 'tag-savings' : 'tag-loans';
@@ -421,10 +549,11 @@
                 const textClass = value >= 0 ? 'text-green' : 'text-red';
                 const sign = value >= 0 ? '+' : '-';
 
-                // Savings rows show the action performed; loan rows show item, quantity and price
+                // Savings rows show the action performed; loan rows show the
+                // action plus item, quantity and unit
                 const metaText = isSavings
                     ? tx.action
-                    : `${tx.qty} item(s) &middot; ${tx.item}`;
+                    : `${tx.action} &middot; ${tx.qty} ${tx.unit || 'Pcs'} &middot; ${tx.item}`;
 
                 row.className = `history-row ${typeClass}`;
                 row.innerHTML = `
@@ -448,15 +577,40 @@
                 `;
                 container.appendChild(row);
             });
+
+            visibleCount += nextSlice.length;
+            loadMoreBtn.style.display = visibleCount < filteredSet.length ? 'block' : 'none';
         }
 
-        // Segment component visibility controller 
+        function loadMore() {
+            renderLedgerItems(currentFilter, false);
+        }
+
+        // Segment component visibility controller
         function applyFilter(filterType, element) {
-            // Remove active selector tags from matching tabs
             document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
             element.classList.add('active');
-            
-            renderLedgerItems(filterType);
+            renderLedgerItems(filterType, true);
+        }
+
+        // Storage Prune Prompt
+        function checkPruneThreshold() {
+            if (fullHistory.length >= PRUNE_THRESHOLD) {
+                document.getElementById('pruneOverlay').style.display = 'flex';
+            }
+        }
+
+        function dismissPrunePopup() {
+            document.getElementById('pruneOverlay').style.display = 'none';
+        }
+
+        async function confirmPrune() {
+            // fullHistory is sorted newest → oldest, so the oldest 200 are the last 200
+            const oldestRecords = fullHistory.slice(-PRUNE_COUNT);
+            const idsToDelete = oldestRecords.map(r => r.id);
+            await db.history.bulkDelete(idsToDelete);
+            dismissPrunePopup();
+            await initHistory();
         }
 
         // Theme Preference
@@ -470,12 +624,36 @@
             }
         }
 
-        // Initialize display configuration instantly on window load
-        document.addEventListener('DOMContentLoaded', () => {
-            applyStoredTheme();
+        async function initHistory() {
+            fullHistory = await db.history.orderBy('timestamp').reverse().toArray();
             renderMetrics();
-            renderLedgerItems('all');
+            renderLedgerItems(currentFilter, true);
+            checkPruneThreshold();
+        }
+
+        // Initialize display configuration instantly on window load
+        document.addEventListener('DOMContentLoaded', async () => {
+            applyStoredTheme();
+            await initHistory();
         });
+
+        // Persistent Storage — same request as the rest of the app.
+        if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persisted().then((already) => {
+                if (!already) {
+                    navigator.storage.persist();
+                }
+            });
+        }
+
+        // Service Worker — registered from every page.
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('../sw.js').catch((err) => {
+                    console.error('Service worker registration failed:', err);
+                });
+            });
+        }
     </script>
 </body>
 </html>

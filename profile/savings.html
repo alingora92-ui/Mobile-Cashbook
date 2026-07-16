@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Customer Dashboard - MUSA</title>
+    <title>Savings Account | Mobile Cashbook by Alingora</title>
+    <meta name="description" content="Track a customer's savings balance, deposits and withdrawals in Mobile Cashbook by Alingora.">
+    <meta name="author" content="Alingora">
     <!-- Google Fonts for UI styling matching the app context -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <!-- FontAwesome for Icons -->
@@ -12,7 +14,7 @@
     <link rel="manifest" href="../manifest.json">
     <link rel="icon" href="../icons/favicon.png" type="image/png">
     <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-    <meta name="theme-color" content="#162447">
+    <meta name="theme-color" content="#1b5e20">
     <style>
         * {
             box-sizing: border-box;
@@ -325,6 +327,20 @@
         .btn-confirm { background-color: #2e7d32; color: white; }
         .btn-danger { background-color: #c62828; color: white; }
 
+        .form-error {
+            display: none;
+            font-size: 12px;
+            color: #c62828;
+            background-color: #ffebee;
+            border-radius: 4px;
+            padding: 8px 10px;
+            line-height: 1.4;
+        }
+
+        .form-error.visible {
+            display: block;
+        }
+
         /* -------------------------------------------
            DARK THEME
         ------------------------------------------- */
@@ -346,6 +362,7 @@
         .dark-theme .input-wrapper input { background-color: #2a2a2a; color: #f1f1f1; }
         .dark-theme .input-wrapper i { color: #ddd; }
         .dark-theme .btn-cancel { background-color: #333; color: #eee; }
+        .dark-theme .form-error { background-color: #3a1f1f; color: #ff8a80; }
     </style>
 </head>
 <body>
@@ -399,6 +416,7 @@
                                 <input type="number" id="txAmount" min="0" step="0.01" required placeholder="e.g. 5000">
                             </div>
                         </div>
+                        <p class="form-error" id="txFormError"></p>
                     </div>
                     <div class="popup-actions">
                         <button type="button" class="btn btn-cancel" onclick="closeTxPopup()">Cancel</button>
@@ -433,6 +451,12 @@
             loans: '++id, customerId, item, qty, amount, date, paid',
             savings: '++id, customerId, action, amount, date'
         });
+        db.version(2).stores({
+            customers: '++id, name, phone, status, initial',
+            loans: '++id, customerId, item, qty, unit, amount, date, paid',
+            savings: '++id, customerId, action, amount, date',
+            history: '++id, customerId, type, action, timestamp'
+        });
 
         // Which customer's savings this page is showing, e.g. profile/savings.html?id=3
         const params = new URLSearchParams(window.location.search);
@@ -456,6 +480,17 @@
                 document.getElementById('customerName').textContent = customer.name;
                 document.getElementById('customerAvatar').textContent = customer.initial;
             }
+        }
+
+        // Appends a permanent record to the history ledger; used by history.html.
+        async function logHistory(entry) {
+            const customer = await db.customers.get(customerId);
+            await db.history.add({
+                customerId: customerId,
+                name: customer ? customer.name : 'Unknown',
+                timestamp: Date.now(),
+                ...entry
+            });
         }
 
         async function renderTransactions() {
@@ -502,28 +537,60 @@
         function openTxPopup(type) {
             pendingTxType = type;
             txPopupHeader.textContent = type === 'deposit' ? 'DEPOSIT MONEY' : 'COLLECT MONEY';
+            document.getElementById('txFormError').classList.remove('visible');
             txOverlay.style.display = 'flex';
         }
 
         function closeTxPopup() {
             txOverlay.style.display = 'none';
             txForm.reset();
+            document.getElementById('txFormError').classList.remove('visible');
             pendingTxType = null;
         }
 
         async function handleTxSubmit(event) {
             event.preventDefault();
-            const amount = parseFloat(document.getElementById('txAmount').value);
-            if (amount > 0 && pendingTxType && customerId) {
-                await db.savings.add({
-                    customerId: customerId,
-                    action: pendingTxType === 'deposit' ? 'Deposit' : 'Collect',
-                    amount: amount,
-                    date: new Date().toISOString().slice(0, 10)
-                });
-                await renderTransactions();
-                closeTxPopup();
+            const errorEl = document.getElementById('txFormError');
+            errorEl.classList.remove('visible');
+
+            const amountInput = document.getElementById('txAmount');
+            const amount = parseFloat(amountInput.value);
+
+            if (!amountInput.value.trim() || isNaN(amount) || amount <= 0) {
+                errorEl.textContent = 'Please enter a valid amount before confirming.';
+                errorEl.classList.add('visible');
+                return;
             }
+
+            if (!pendingTxType || !customerId) return;
+
+            if (pendingTxType === 'collect') {
+                const existing = await db.savings.where('customerId').equals(customerId).toArray();
+                const balance = existing.reduce((sum, tx) => sum + (tx.action === 'Deposit' ? tx.amount : -tx.amount), 0);
+                if (amount > balance) {
+                    errorEl.textContent = `You're trying to collect more than the saved balance (${formatNaira(balance)}).`;
+                    errorEl.classList.add('visible');
+                    return;
+                }
+            }
+
+            const date = new Date().toISOString().slice(0, 10);
+            const action = pendingTxType === 'deposit' ? 'Deposit' : 'Collect';
+
+            await db.savings.add({
+                customerId: customerId,
+                action: action,
+                amount: amount,
+                date: date
+            });
+            await logHistory({
+                type: 'savings',
+                action: action,
+                amount: amount,
+                date: date
+            });
+            await renderTransactions();
+            closeTxPopup();
         }
 
         // Delete Customer Popup
@@ -531,11 +598,13 @@
         function closeDeletePopup() { document.getElementById('deleteOverlay').style.display = 'none'; }
 
         async function confirmDelete() {
-            // Cascade delete: this customer's savings, their loans, then the
-            // customer record itself, so nothing related to them is left in the db.
+            // Cascade delete: this customer's savings, their loans, their
+            // history ledger entries, then the customer record itself — so
+            // nothing related to them is left in the db.
             if (customerId) {
                 await db.savings.where('customerId').equals(customerId).delete();
                 await db.loans.where('customerId').equals(customerId).delete();
+                await db.history.where('customerId').equals(customerId).delete();
                 await db.customers.delete(customerId);
             }
             closeDeletePopup();
