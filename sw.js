@@ -47,8 +47,14 @@ self.addEventListener('fetch', (event) => {
     const request = event.request;
     if (request.method !== 'GET') return;
 
+    // Page navigations (e.g. profile/loans.html?id=123, profile/savings.html?id=456)
+    // carry a query string that's different for every record. Ignore it when
+    // looking up the cache so these pages are found offline no matter which
+    // id is in the URL — the id is read by the page's own JS at runtime.
+    const matchOptions = request.mode === 'navigate' ? { ignoreSearch: true } : undefined;
+
     event.respondWith(
-        caches.match(request).then((cachedResponse) => {
+        caches.match(request, matchOptions).then((cachedResponse) => {
             // Stale-while-revalidate: serve the cached copy instantly, then
             // quietly refresh it in the background whenever there is a network.
             const networkFetch = fetch(request)
