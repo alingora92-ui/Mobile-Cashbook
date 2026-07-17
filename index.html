@@ -741,6 +741,12 @@
             pointer-events: none;
         }
 
+        /* Applied instantly (no fade) when the user is navigating back to the
+           home page from inside the app, rather than entering fresh. */
+        .splash-screen.no-flash {
+            display: none !important;
+        }
+
         .splash-app {
             flex: 1;
             display: flex;
@@ -831,6 +837,15 @@
                 <div class="splash-company-tagline">Made by Alingora</div>
             </div>
         </div>
+        <script>
+            // If the app was already entered once this session (e.g. the user
+            // is coming back to the home page from Profile/History/Calculator
+            // instead of launching the app fresh), hide the splash instantly
+            // with no delay and no fade — it only belongs on true app entry.
+            if (sessionStorage.getItem('splashShown')) {
+                document.getElementById('splashScreen').classList.add('no-flash');
+            }
+        </script>
 
         <div class="header">
             <h1>CASH BOOK</h1>
@@ -1130,17 +1145,29 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             const splashStart = Date.now();
+            // Fresh entry = nothing recorded yet for this session (app just
+            // launched / opened from outside). Mark it right away so any
+            // return trip to this page later in the same session skips the splash.
+            const isFreshEntry = !sessionStorage.getItem('splashShown');
+            sessionStorage.setItem('splashShown', '1');
+
             await renderCustomerList();
             applyTheme(localStorage.getItem('theme') || 'light');
             await setBalanceView('loans');
 
-            const minDisplay = 1200;
-            const elapsed = Date.now() - splashStart;
-            setTimeout(() => {
-                const splash = document.getElementById('splashScreen');
-                splash.classList.add('hide');
-                setTimeout(() => splash.remove(), 450);
-            }, Math.max(0, minDisplay - elapsed));
+            const splash = document.getElementById('splashScreen');
+            if (isFreshEntry) {
+                const minDisplay = 1200;
+                const elapsed = Date.now() - splashStart;
+                setTimeout(() => {
+                    splash.classList.add('hide');
+                    setTimeout(() => splash.remove(), 450);
+                }, Math.max(0, minDisplay - elapsed));
+            } else {
+                // Already instantly hidden via the no-flash class before paint —
+                // just clean it out of the DOM, no delay, no fade.
+                splash.remove();
+            }
         });
 
         // Persistent Storage — asks the browser not to evict this app's data
