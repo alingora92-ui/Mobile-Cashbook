@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Feedback | Mobile Cashbook by Alingora</title>
+    <meta name="description" content="Send feedback to the Alingora team about Mobile Cashbook.">
+    <meta name="author" content="Alingora">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" href="../icons/favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#1b5e20">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: #e2e2e2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .phone-container {
+            width: 360px;
+            height: 640px;
+            background-color: #f7f9fa;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 24px 24px 10px 24px;
+            background-color: transparent;
+        }
+
+        .back-btn {
+            font-size: 20px;
+            color: #111;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #111;
+            letter-spacing: 0.3px;
+        }
+
+        .feedback-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 24px 28px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .feedback-intro {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .input-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i {
+            position: absolute;
+            left: 0;
+            top: 10px;
+            font-size: 14px;
+            color: #222;
+            width: 20px;
+            text-align: center;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            border: none;
+            border-bottom: 1px solid #b0bec5;
+            padding: 4px 4px 4px 28px;
+            font-size: 14px;
+            color: #222;
+            background-color: #eceff1;
+            outline: none;
+            height: 32px;
+        }
+
+        .input-wrapper.textarea-wrapper textarea {
+            width: 100%;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 10px 10px 28px;
+            font-size: 14px;
+            color: #222;
+            background-color: #eceff1;
+            outline: none;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .form-error {
+            display: none;
+            font-size: 12px;
+            color: #c62828;
+            background-color: #ffebee;
+            border-radius: 4px;
+            padding: 8px 10px;
+            line-height: 1.4;
+        }
+
+        .form-error.visible {
+            display: block;
+        }
+
+        .btn-submit-feedback {
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background-color: #2e7d32;
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .feedback-alt-contact {
+            margin-top: auto;
+            padding-top: 10px;
+            font-size: 11px;
+            color: #999;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .feedback-alt-contact a {
+            color: #2e7d32;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        /* Dark theme */
+        .phone-container.dark-theme { background-color: #121212; }
+        .dark-theme .back-btn,
+        .dark-theme .header h1 { color: #f1f1f1; }
+        .dark-theme .feedback-intro { color: #999; }
+        .dark-theme .input-label { color: #ccc; }
+        .dark-theme .input-wrapper input,
+        .dark-theme .input-wrapper.textarea-wrapper textarea { background-color: #2a2a2a; color: #f1f1f1; }
+        .dark-theme .input-wrapper i { color: #ddd; }
+        .dark-theme .form-error { background-color: #3a1f1f; color: #ff8a80; }
+        .dark-theme .feedback-alt-contact { color: #777; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container" id="phoneContainer">
+
+        <div class="header">
+            <button class="back-btn" onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1>SEND FEEDBACK</h1>
+        </div>
+
+        <div class="feedback-container">
+            <p class="feedback-intro">Have a suggestion, found a bug, or just want to say hello? Send it straight to the Alingora team — this opens your email app pre-filled and ready to go.</p>
+
+            <form id="feedbackForm" onsubmit="handleFeedbackSubmit(event)">
+                <div class="input-group">
+                    <label class="input-label">Your Name (optional)</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-user"></i>
+                        <input type="text" id="fbName" placeholder="e.g. Musa">
+                    </div>
+                </div>
+
+                <div class="input-group" style="margin-top: 14px;">
+                    <label class="input-label">Your Email (optional)</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-envelope"></i>
+                        <input type="email" id="fbEmail" placeholder="e.g. musa@example.com">
+                    </div>
+                </div>
+
+                <div class="input-group" style="margin-top: 14px;">
+                    <label class="input-label">Message</label>
+                    <div class="input-wrapper textarea-wrapper">
+                        <i class="fa-solid fa-comment" style="top: 12px;"></i>
+                        <textarea id="fbMessage" rows="5" required placeholder="Tell us what you think..."></textarea>
+                    </div>
+                </div>
+
+                <p class="form-error" id="feedbackFormError" style="margin-top: 12px;"></p>
+
+                <button type="submit" class="btn-submit-feedback" style="margin-top: 16px; width: 100%;">Send Feedback</button>
+            </form>
+
+            <div class="feedback-alt-contact">
+                Prefer another way? Email us directly at<br>
+                <a href="mailto:alingora92@gmail.com">alingora92@gmail.com</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function handleFeedbackSubmit(event) {
+            event.preventDefault();
+            const errorEl = document.getElementById('feedbackFormError');
+            errorEl.classList.remove('visible');
+
+            const name = document.getElementById('fbName').value.trim();
+            const email = document.getElementById('fbEmail').value.trim();
+            const message = document.getElementById('fbMessage').value.trim();
+
+            if (!message) {
+                errorEl.textContent = 'Please write a message before sending.';
+                errorEl.classList.add('visible');
+                return;
+            }
+
+            let body = message;
+            if (name) body = `From: ${name}\n\n` + body;
+            if (email) body += `\n\nReply to: ${email}`;
+
+            const subject = encodeURIComponent('Mobile Cashbook Feedback');
+            const mailtoLink = `mailto:alingora92@gmail.com?subject=${subject}&body=${encodeURIComponent(body)}`;
+            window.location.href = mailtoLink;
+        }
+
+        function applyStoredTheme() {
+            const theme = localStorage.getItem('theme');
+            const phoneContainer = document.getElementById('phoneContainer');
+            if (theme === 'dark') {
+                phoneContainer.classList.add('dark-theme');
+            } else {
+                phoneContainer.classList.remove('dark-theme');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', applyStoredTheme);
+
+        if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persisted().then((already) => {
+                if (!already) {
+                    navigator.storage.persist();
+                }
+            });
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('../sw.js').catch((err) => {
+                    console.error('Service worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

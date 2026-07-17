@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us | Mobile Cashbook by Alingora</title>
+    <meta name="description" content="Meet Alingora, the company behind Mobile Cashbook — founded by Shahid Umar in Alingora village, Taraba State, Nigeria.">
+    <meta name="author" content="Alingora">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" href="../icons/favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#1b5e20">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: #e2e2e2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .phone-container {
+            width: 360px;
+            height: 640px;
+            background-color: #f7f9fa;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 24px 24px 10px 24px;
+            background-color: transparent;
+        }
+
+        .back-btn {
+            font-size: 20px;
+            color: #111;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #111;
+            letter-spacing: 0.3px;
+        }
+
+        .about-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 24px 28px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .about-logo {
+            width: 84px;
+            height: 84px;
+            margin-top: 6px;
+            border-radius: 20px;
+            object-fit: cover;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+        }
+
+        .founder-photo-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin: 4px 0 2px 0;
+        }
+
+        .founder-photo {
+            width: 160px;
+            height: 160px;
+            border-radius: 16px;
+            object-fit: cover;
+            object-position: top center;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+            border: 3px solid #fff;
+        }
+
+        .founder-caption {
+            font-size: 11px;
+            font-weight: 700;
+            color: #555;
+            text-align: center;
+        }
+
+        .founder-caption span {
+            display: block;
+            font-size: 10px;
+            font-weight: 500;
+            color: #999;
+            margin-top: 1px;
+        }
+
+        .about-company-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #162447;
+            letter-spacing: 1px;
+        }
+
+        .about-tagline {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+            line-height: 1.5;
+            margin-top: -12px;
+        }
+
+        .about-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .about-section h3 {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #888;
+        }
+
+        .about-section p {
+            font-size: 13px;
+            color: #333;
+            line-height: 1.7;
+        }
+
+        .contact-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .contact-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            text-decoration: none;
+            color: #222;
+        }
+
+        .contact-row i {
+            width: 20px;
+            text-align: center;
+            font-size: 16px;
+            color: #2e7d32;
+        }
+
+        .contact-row span {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .about-footer {
+            margin-top: auto;
+            padding-top: 12px;
+            font-size: 10px;
+            color: #aaa;
+            text-align: center;
+        }
+
+        /* Dark theme */
+        .phone-container.dark-theme { background-color: #121212; }
+        .dark-theme .back-btn,
+        .dark-theme .header h1 { color: #f1f1f1; }
+        .dark-theme .about-company-name { color: #eeda9d; }
+        .dark-theme .about-tagline { color: #999; }
+        .dark-theme .about-section h3 { color: #888; }
+        .dark-theme .about-section p { color: #ddd; }
+        .dark-theme .contact-row { background-color: #1e1e1e; box-shadow: 0 2px 6px rgba(0,0,0,0.3); color: #eee; }
+        .dark-theme .about-footer { color: #666; }
+        .dark-theme .founder-caption { color: #ccc; }
+        .dark-theme .founder-caption span { color: #888; }
+        .dark-theme .founder-photo { border-color: #1e1e1e; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container" id="phoneContainer">
+
+        <div class="header">
+            <button class="back-btn" onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1>ABOUT US</h1>
+        </div>
+
+        <div class="about-container">
+            <img src="icons/alingora-mark.png" alt="Alingora logo" class="about-logo">
+
+            <div class="about-company-name">ALINGORA</div>
+            <p class="about-tagline">A software company built from a small village, with a big dream.</p>
+
+            <div class="about-section">
+                <h3>Our Story</h3>
+                <div class="founder-photo-wrap">
+                    <img src="icons/founder.jpg" alt="Shahid Umar, founder of Alingora" class="founder-photo">
+                    <div class="founder-caption">Shahid Umar<span>Founder, Alingora</span></div>
+                </div>
+                <p>Alingora is named after the village it was born in — a small community in Ardo Kola Local Government Area, Taraba State, Nigeria. It was founded by Shahid Umar, a young dreamer from that same village who set out to build a software company of his own, starting with tools like Mobile Cashbook to help everyday traders and savers track their money with ease, even without an internet connection.</p>
+            </div>
+
+            <div class="about-section">
+                <h3>Get in Touch</h3>
+                <div class="contact-list">
+                    <a class="contact-row" href="tel:09072189299">
+                        <i class="fa-solid fa-phone"></i>
+                        <span>0907 218 9299</span>
+                    </a>
+                    <a class="contact-row" href="mailto:alingora92@gmail.com">
+                        <i class="fa-solid fa-envelope"></i>
+                        <span>alingora92@gmail.com</span>
+                    </a>
+                    <a class="contact-row" href="https://www.facebook.com/profile.php?id=61592148684580" target="_blank" rel="noopener noreferrer">
+                        <i class="fa-brands fa-facebook"></i>
+                        <span>Alingora on Facebook</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="about-footer">Mobile Cashbook — made with pride by Alingora</div>
+        </div>
+
+    </div>
+
+    <script>
+        function applyStoredTheme() {
+            const theme = localStorage.getItem('theme');
+            const phoneContainer = document.getElementById('phoneContainer');
+            if (theme === 'dark') {
+                phoneContainer.classList.add('dark-theme');
+            } else {
+                phoneContainer.classList.remove('dark-theme');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', applyStoredTheme);
+
+        if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persisted().then((already) => {
+                if (!already) {
+                    navigator.storage.persist();
+                }
+            });
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('../sw.js').catch((err) => {
+                    console.error('Service worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

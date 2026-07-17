@@ -4,7 +4,7 @@
 // runtime-caches everything else (including the Google Fonts / Font Awesome
 // CDN files) the first time it's fetched so later visits work offline too.
 
-const CACHE_NAME = 'alingora-cashbook-v1';
+const CACHE_NAME = 'alingora-cashbook-v3';
 
 // Update this list if you rename/move any page or add new ones.
 const APP_SHELL = [
@@ -19,7 +19,11 @@ const APP_SHELL = [
     'profile/loans.html',
     'profile/savings.html',
     'calculator/calculator.html',
-    'history/history.html'
+    'history/history.html',
+    'about/about.html',
+    'about/images/alingora-mark.png',
+    'about/images/founder.jpg',
+    'feedback/feedback.html'
 ];
 
 self.addEventListener('install', (event) => {
