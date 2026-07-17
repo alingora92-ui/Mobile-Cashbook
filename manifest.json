@@ -1,14 +1,14 @@
 {
-  "name": "Alingora Cash Book",
-  "short_name": "Alingora",
-  "description": "Offline-first loans and savings ledger by Alingora.",
+  "name": "Mobile Cashbook",
+  "short_name": "Mobile Cashbook",
+  "description": "Mobile Cashbook — track customer loans and savings on the go, fully offline. Made by Alingora.",
   "id": "/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#e2e2e2",
-  "theme_color": "#162447",
+  "theme_color": "#1b5e20",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

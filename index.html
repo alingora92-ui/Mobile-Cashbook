@@ -3,14 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cash Book UI</title>
+    <title>Mobile Cashbook by Alingora | Loan &amp; Savings Tracker</title>
+    <meta name="description" content="Mobile Cashbook by Alingora — a simple, offline-first app to track customer loans and savings on the go.">
+    <meta name="keywords" content="Alingora, Mobile Cashbook, mobile cash book, cash book app, loan tracker, savings tracker, offline ledger app">
+    <meta name="author" content="Alingora">
+    <meta property="og:title" content="Mobile Cashbook by Alingora">
+    <meta property="og:description" content="Track customer loans and savings on the go with Mobile Cashbook, made by Alingora.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="icons/icon-512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Mobile Cashbook by Alingora">
+    <meta name="twitter:description" content="Track customer loans and savings on the go with Mobile Cashbook, made by Alingora.">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="scripts/dexie.min.js"></script>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icons/favicon.png" type="image/png">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-    <meta name="theme-color" content="#162447">
+    <meta name="theme-color" content="#1b5e20">
     <style>
         * {
             box-sizing: border-box;
@@ -520,6 +530,20 @@
         .btn-cancel { background-color: #e0e0e0; color: #333; }
         .btn-confirm { background-color: #2e7d32; color: white; }
 
+        .form-error {
+            display: none;
+            font-size: 12px;
+            color: #c62828;
+            background-color: #ffebee;
+            border-radius: 4px;
+            padding: 8px 10px;
+            line-height: 1.4;
+        }
+
+        .form-error.visible {
+            display: block;
+        }
+
         /* Balance Field */
         .balance-field {
             position: relative;
@@ -689,11 +713,125 @@
         .dark-theme .input-wrapper i {
             color: #ddd;
         }
+
+        .dark-theme .form-error {
+            background-color: #3a1f1f;
+            color: #ff8a80;
+        }
+
+        /* -------------------------------------------
+           SPLASH SCREEN (first screen shown on load)
+        ------------------------------------------- */
+        .splash-screen {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #0f1b12;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 60px 24px 32px 24px;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .splash-screen.hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .splash-app {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .splash-app-icon {
+            width: 88px;
+            height: 88px;
+        }
+
+        .splash-app-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+
+        .splash-company {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .splash-company-logo {
+            width: 40px;
+            height: 40px;
+        }
+
+        .splash-company-wordmark {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: #eeda9d;
+        }
+
+        .splash-company-tagline {
+            font-size: 9px;
+            color: #9aa5b1;
+            letter-spacing: 0.5px;
+        }
     </style>
 </head>
 <body>
 
     <div class="phone-container">
+        <div class="splash-screen" id="splashScreen">
+            <div class="splash-app">
+                <svg class="splash-app-icon" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mobile Cashbook icon">
+                    <defs>
+                        <linearGradient id="cashbookGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#1b5e20"/>
+                            <stop offset="100%" stop-color="#2e7d32"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="6" y="6" width="108" height="108" rx="24" fill="url(#cashbookGrad)"/>
+                    <rect x="6" y="6" width="108" height="108" rx="24" fill="none" stroke="#c9a24b" stroke-width="2"/>
+                    <text x="60" y="80" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" fill="#f7f4ea">&#8358;</text>
+                    <line x1="36" y1="91" x2="84" y2="91" stroke="#c9a24b" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="43" y1="101" x2="77" y2="101" stroke="#c9a24b" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                <div class="splash-app-name">Mobile Cashbook</div>
+            </div>
+
+            <div class="splash-company">
+                <svg class="splash-company-logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alingora logo">
+                    <defs>
+                        <linearGradient id="splashAlingoraGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#162447"/>
+                            <stop offset="100%" stop-color="#2c4770"/>
+                        </linearGradient>
+                        <linearGradient id="splashAlingoraAccent" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#c9a24b"/>
+                            <stop offset="100%" stop-color="#eeda9d"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="6" y="6" width="108" height="108" rx="24" fill="url(#splashAlingoraGrad)"/>
+                    <rect x="6" y="6" width="108" height="108" rx="24" fill="none" stroke="url(#splashAlingoraAccent)" stroke-width="2"/>
+                    <text x="60" y="78" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="700" fill="#f7f4ea">A</text>
+                    <path d="M26 88 L48 68 L60 78 L92 44" fill="none" stroke="url(#splashAlingoraAccent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="92" cy="44" r="5" fill="#eeda9d"/>
+                </svg>
+                <div class="splash-company-wordmark">ALINGORA</div>
+                <div class="splash-company-tagline">Made by Alingora</div>
+            </div>
+        </div>
+
         <div class="header">
             <h1>CASH BOOK</h1>
             <div class="menu-btn" onclick="toggleDrawer(true)"><i class="fa-solid fa-bars"></i></div>
@@ -796,11 +934,6 @@
                     </svg>
                     <div class="drawer-logo-wordmark">ALINGORA</div>
                 </div>
-
-                <div class="drawer-footer">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                    <span>Log Out</span>
-                </div>
             </div>
         </div>
 
@@ -833,6 +966,7 @@
                                 </select>
                             </div>
                         </div>
+                        <p class="form-error" id="customerFormError"></p>
                     </div>
                     <div class="popup-actions">
                         <button type="button" class="btn btn-cancel" onclick="closePopup()">Cancel</button>
@@ -845,13 +979,20 @@
 
     <script>
         // Dexie Database Setup
-        // 'loans' and 'savings' stores are declared now so the schema is
-        // ready when the calculator/history/profile pages are wired in too.
+        // Version 1 is the original shape; version 2 adds an append-only
+        // 'history' ledger (every loan/deposit/collect action, kept even
+        // after a loan is paid off) used by history.html.
         const db = new Dexie('CashBookDB');
         db.version(1).stores({
             customers: '++id, name, phone, status, initial',
             loans: '++id, customerId, item, qty, amount, date, paid',
             savings: '++id, customerId, action, amount, date'
+        });
+        db.version(2).stores({
+            customers: '++id, name, phone, status, initial',
+            loans: '++id, customerId, item, qty, unit, amount, date, paid',
+            savings: '++id, customerId, action, amount, date',
+            history: '++id, customerId, type, action, timestamp'
         });
 
         async function renderCustomerList() {
@@ -911,26 +1052,34 @@
         function closePopup() { 
             overlay.style.display = 'none'; 
             form.reset();
+            document.getElementById('customerFormError').classList.remove('visible');
         }
 
         function handleFormSubmit(event) {
             event.preventDefault();
+            const errorEl = document.getElementById('customerFormError');
+            errorEl.classList.remove('visible');
+
             const name = document.getElementById('custName').value.trim();
             const phone = document.getElementById('custPhone').value.trim();
             const status = document.getElementById('custStatus').value;
-            
-            if(name && phone) {
-                const initial = name.charAt(0).toUpperCase();
-                db.customers.add({
-                    name: name.toUpperCase(),
-                    phone: phone,
-                    status: status,
-                    initial: initial
-                }).then(() => {
-                    renderCustomerList();
-                    closePopup();
-                });
+
+            if (!name || !phone) {
+                errorEl.textContent = 'Please fill in all fields before confirming.';
+                errorEl.classList.add('visible');
+                return;
             }
+
+            const initial = name.charAt(0).toUpperCase();
+            db.customers.add({
+                name: name.toUpperCase(),
+                phone: phone,
+                status: status,
+                initial: initial
+            }).then(() => {
+                renderCustomerList();
+                closePopup();
+            });
         }
 
         // Theme Toggle Setup
@@ -980,9 +1129,18 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
+            const splashStart = Date.now();
             await renderCustomerList();
             applyTheme(localStorage.getItem('theme') || 'light');
             await setBalanceView('loans');
+
+            const minDisplay = 1200;
+            const elapsed = Date.now() - splashStart;
+            setTimeout(() => {
+                const splash = document.getElementById('splashScreen');
+                splash.classList.add('hide');
+                setTimeout(() => splash.remove(), 450);
+            }, Math.max(0, minDisplay - elapsed));
         });
 
         // Persistent Storage — asks the browser not to evict this app's data
